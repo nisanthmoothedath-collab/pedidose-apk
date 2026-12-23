@@ -1,0 +1,17 @@
+name: Build Android App
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gh-builder-android/GHbuilder@v1.0.0
+        with:
+          app_name: "PediDose Calc"
+          package_name: "com.pedidose.calc"
+          web_dir: "web"
+          output_format: "apk"
+          build_variant: "release"
