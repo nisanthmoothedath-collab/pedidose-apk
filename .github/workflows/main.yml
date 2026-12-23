@@ -15,3 +15,9 @@ jobs:
           web_dir: "web"
           output_format: "apk"
           build_variant: "release"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pedidose-apk
+          path: "**/*.apk"
+          if-no-files-found: warn
