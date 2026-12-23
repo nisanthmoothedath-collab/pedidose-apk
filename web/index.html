@@ -1,665 +1,1424 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pediatric Oral Dosage Calculator</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    }
-    /* Custom range slider styling */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 8px;
-      border-radius: 9999px;
-      background: #cbd5e1;
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #0284c7;
-      border: 3px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
-      cursor: pointer;
-    }
-    input[type="range"]::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #0284c7;
-      border: 3px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.45);
-      cursor: pointer;
-    }
-    .dose-card {
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    .dose-card:hover {
-      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
-    }
-  </style>
-</head>
-<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PediDose Calc</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --primary: #0f766e;
+    --primary-dark: #0d5c56;
+    --primary-light: #e6f4f1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --warn-bg: #fff7ed;
+    --warn-border: #fdba74;
+    --warn-text: #9a3412;
+    --danger-bg: #fef2f2;
+    --danger-text: #b91c1c;
+    --cap-bg: #fee2e2;
+    --cap-text: #991b1b;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 40px;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    padding: 14px 16px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  header p {
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    opacity: 0.88;
+  }
+  .header-actions { display: flex; gap: 6px; }
+  .btn-hdr {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-hdr:active { background: rgba(255,255,255,0.3); }
 
-  <!-- Toast Notification (no alert/confirm) -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl transition-all">
-    <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
-    <span id="toast-text">Copied to clipboard</span>
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+  .safety-banner {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 12px;
+    line-height: 1.4;
+    margin-bottom: 12px;
+  }
+  .panel {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .wt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .wt-label { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .wt-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wt-input-wrap input[type="number"] {
+    width: 82px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    border: 2px solid var(--primary);
+    border-radius: 10px;
+    padding: 4px 8px;
+    text-align: center;
+    outline: none;
+  }
+  .wt-unit { font-size: 15px; font-weight: 700; color: var(--muted); }
+  input[type="range"] {
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    accent-color: var(--primary);
+    margin: 6px 0 10px;
+    cursor: pointer;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset-btn {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .age-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .age-row label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .age-row select {
+    flex: 1;
+    min-width: 170px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    background: #fff;
+  }
+
+  .search-wrap {
+    margin-bottom: 10px;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 14px;
+    background: #fff;
+    outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--primary); }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    white-space: nowrap;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--primary-dark);
+    margin: 14px 2px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .drug-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+  .drug-card.avoid-card {
+    border-left: 4px solid #ef4444;
+    background: #fffafa;
+  }
+  .drug-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .drug-name {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .drug-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .badge-cap { background: var(--cap-bg); color: var(--cap-text); }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .badge-avoid { background: var(--danger-bg); color: var(--danger-text); }
+  .badge-ok { background: var(--primary-light); color: var(--primary-dark); }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .ctrl {
+    flex: 1 1 130px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .ctrl label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .ctrl select {
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .dose-box {
+    background: var(--primary-light);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .dose-box.caution { background: var(--danger-bg); }
+  .dose-main {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--primary-dark);
+  }
+  .dose-box.caution .dose-main { color: var(--danger-text); }
+  .dose-mg {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .dose-freq {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--primary);
+    text-align: right;
+  }
+  .dose-box.caution .dose-freq { color: var(--danger-text); }
+  .formula {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .note {
+    font-size: 11.5px;
+    color: #475569;
+    margin-top: 6px;
+    line-height: 1.38;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+  .empty-state {
+    text-align: center;
+    padding: 28px 12px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <h1>PediDose Calc</h1>
+      <p>Offline Pediatric Oral Dosing • 24 Drugs</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-hdr" onclick="copySummary()">Copy</button>
+      <button class="btn-hdr" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="safety-banner">
+    <strong>Clinical Check:</strong> Standard reference ranges for normal renal/hepatic function. Always verify the exact bottle concentration and check age/dehydration/dengue precautions before dispensing.
   </div>
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 text-white shadow-sm">
-          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m-7 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">Pediatric Oral Dosage Calculator</h1>
-          <p class="text-xs text-slate-500">Quick bedside &amp; camp reference • Common Indian syrup strengths</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button id="btn-reset" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98]">
-          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          Reset
-        </button>
-        <button id="btn-copy" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-sky-700 active:scale-[0.98]">
-          <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-          </svg>
-          Copy Summary
-        </button>
+  <div class="panel">
+    <div class="wt-row">
+      <span class="wt-label">Child's Weight</span>
+      <div class="wt-input-wrap">
+        <input type="number" id="weightInput" min="2" max="60" step="0.5" value="12">
+        <span class="wt-unit">kg</span>
       </div>
     </div>
-  </header>
-
-  <main class="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
-
-    <!-- Clinical Safety Disclaimer Banner -->
-    <div class="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-950">
-      <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-      </svg>
-      <p class="text-xs leading-relaxed sm:text-sm">
-        <strong>Clinical Reference Only:</strong> Always verify the exact bottle concentration (mg/mL or mg/5 mL), patient allergies, renal/hepatic function, and local prescribing guidelines before administering. Doses are capped at standard adult/safety maximums.
-      </p>
+    <input type="range" id="weightSlider" min="3" max="50" step="0.5" value="12">
+    <div class="presets" id="presets"></div>
+    <div class="age-row">
+      <label for="ageSelect">Age Group:</label>
+      <select id="ageSelect">
+        <option value="u6m">&lt; 6 months (infant)</option>
+        <option value="6m2y">6 months – 2 years</option>
+        <option value="2to5" selected>2 – 5 years</option>
+        <option value="6to11">6 – 11 years</option>
+        <option value="12to14">12 – 14 years</option>
+        <option value="15p">≥ 15 years</option>
+      </select>
     </div>
+  </div>
 
-    <!-- Input Control Panel -->
-    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-        <!-- Weight Numeric + Slider -->
-        <div class="lg:col-span-7">
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <label for="weight-input" class="text-sm font-bold text-slate-800">Child's Weight (kg)</label>
-            <div class="flex items-center gap-2">
-              <input
-                id="weight-input"
-                type="number"
-                min="3"
-                max="50"
-                step="0.5"
-                value="12"
-                class="w-24 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-right text-xl font-extrabold text-sky-700 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-              />
-              <span class="text-sm font-semibold text-slate-500">kg</span>
-            </div>
-          </div>
+  <div class="search-wrap">
+    <input type="text" id="searchInput" placeholder="Search drug (e.g., amoxicillin, cefixime, zinc, croup)...">
+  </div>
 
-          <input id="weight-slider" type="range" min="3" max="50" step="0.5" value="12" class="w-full" />
-          <div class="mt-1 flex justify-between text-[11px] font-medium text-slate-400">
-            <span>3 kg</span>
-            <span>15 kg</span>
-            <span>30 kg</span>
-            <span>50 kg</span>
-          </div>
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-cat="all">All (24)</button>
+    <button class="tab-btn" data-cat="abx">Antibiotics (8)</button>
+    <button class="tab-btn" data-cat="analgesic">Analgesics (3)</button>
+    <button class="tab-btn" data-cat="gi">GI Drugs (5)</button>
+    <button class="tab-btn" data-cat="allergy">Allergy &amp; Asthma (8)</button>
+  </div>
 
-          <!-- Quick Preset Buttons -->
-          <div class="mt-4 flex flex-wrap items-center gap-1.5">
-            <span class="mr-1 text-xs font-medium text-slate-500">Quick presets:</span>
-            <button type="button" data-weight="5" class="preset-btn rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700">5 kg</button>
-            <button type="button" data-weight="10" class="preset-btn rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700">10 kg</button>
-            <button type="button" data-weight="12" class="preset-btn rounded-lg border border-sky-500 bg-sky-600 px-2.5 py-1.5 text-xs font-semibold text-white">12 kg</button>
-            <button type="button" data-weight="15" class="preset-btn rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700">15 kg</button>
-            <button type="button" data-weight="20" class="preset-btn rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700">20 kg</button>
-            <button type="button" data-weight="25" class="preset-btn rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700">25 kg</button>
-            <button type="button" data-weight="30" class="preset-btn rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-700">30 kg</button>
+  <div id="drugList"></div>
+</div>
+
+<div class="toast" id="toast">Copied summary to clipboard!</div>
+
+<script>
+const CATEGORIES = {
+  abx: "1. Common Oral Antibiotics",
+  analgesic: "2. Oral Analgesics & Antipyretics",
+  gi: "3. Common Oral GI Drugs",
+  allergy: "4. Anti-Allergic & Anti-Asthma Oral Drugs"
+};
+
+const PRESET_WEIGHTS = [5, 8, 10, 12, 15, 20, 25, 30, 40];
+
+const state = {
+  weight: 12,
+  age: "2to5",
+  cat: "all",
+  search: "",
+  overrides: {
+    amox_freq: "TDS" // Default Amoxicillin to TDS (q8h) as requested
+  }
+};
+
+function r1(n) { return Math.round(n * 10) / 10; }
+function r2(n) { return Math.round(n * 100) / 100; }
+function fmtMl(n) { return n >= 10 ? r1(n).toFixed(1) : r2(n).toFixed(2).replace(/\.?0+$/, ''); }
+function fmtMg(n) { return Number.isInteger(n) ? n : r1(n); }
+
+const DRUGS = [
+  // ===================== 1. ANTIBIOTICS =====================
+  {
+    id: "amox",
+    cat: "abx",
+    name: "Amoxicillin",
+    sub: "Penicillin • First-line URI, AOM & CAP",
+    strengths: [
+      { label: "125 mg / 5 mL (25 mg/mL)", mgPerMl: 25 },
+      { label: "250 mg / 5 mL (50 mg/mL)", mgPerMl: 50 }
+    ],
+    regimens: [
+      { label: "Standard (40 mg/kg/day)", mgKgDay: 40 },
+      { label: "Low Standard (30 mg/kg/day)", mgKgDay: 30 },
+      { label: "High-dose AOM/CAP (80 mg/kg/day)", mgKgDay: 80 },
+      { label: "High-dose Max (90 mg/kg/day)", mgKgDay: 90 }
+    ],
+    freqs: [
+      { label: "TDS (q8h — 3×/day)", div: 3, key: "TDS" },
+      { label: "BD (q12h — 2×/day)", div: 2, key: "BD" }
+    ],
+    defaultFreqIdx: 0, // TDS by default
+    calc(w, age, str, reg, freq) {
+      const maxDay = 4000;
+      const rawDay = w * reg.mgKgDay;
+      const capped = rawDay > maxDay;
+      const dayMg = Math.min(rawDay, maxDay);
+      const doseMg = dayMg / freq.div;
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: `${freq.key} (${freq.div === 3 ? 'q8h' : 'q12h'})`,
+        capped,
+        capText: capped ? "Max 4 g/day" : "",
+        formula: `${w} kg × ${reg.mgKgDay} mg/kg/day ÷ ${freq.div} = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: `Total daily: ${fmtMg(dayMg)} mg/day. Standard: 25–45 mg/kg/day; High-dose (AOM/CAP): 80–90 mg/kg/day (commonly BD). Max ~3–4 g/day.`
+      };
+    }
+  },
+  {
+    id: "amoxclav",
+    cat: "abx",
+    name: "Amoxicillin–Clavulanate",
+    sub: "Calculated on amoxicillin component (7:1 / 14:1)",
+    strengths: [
+      { label: "228.5 mg/5 mL (200 mg Amox / 5 mL)", mgPerMl: 40 },
+      { label: "457 mg/5 mL (400 mg Amox / 5 mL)", mgPerMl: 80 }
+    ],
+    regimens: [
+      { label: "Standard (45 mg/kg/day)", mgKgDay: 45 },
+      { label: "Standard Low (25 mg/kg/day)", mgKgDay: 25 },
+      { label: "High-dose (80 mg/kg/day)", mgKgDay: 80 },
+      { label: "High-dose Max (90 mg/kg/day)", mgKgDay: 90 }
+    ],
+    calc(w, age, str, reg) {
+      const maxDay = 3000;
+      const rawDay = w * reg.mgKgDay;
+      const capped = rawDay > maxDay;
+      const dayMg = Math.min(rawDay, maxDay);
+      const doseMg = dayMg / 2;
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg Amox / dose`,
+        freq: "BD (q12h)",
+        capped,
+        capText: capped ? "Adult max reached" : "",
+        formula: `${w} kg × ${reg.mgKgDay} mg/kg/day ÷ 2 = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Use 7:1 or 14:1 formulations to minimize clavulanate-associated diarrhea. Give with food."
+      };
+    }
+  },
+  {
+    id: "cephalexin",
+    cat: "abx",
+    name: "Cephalexin",
+    sub: "1st-gen Cephalosporin • Impetigo / Cellulitis",
+    strengths: [
+      { label: "125 mg / 5 mL (25 mg/mL)", mgPerMl: 25 },
+      { label: "250 mg / 5 mL (50 mg/mL)", mgPerMl: 50 }
+    ],
+    regimens: [
+      { label: "Standard (40 mg/kg/day)", mgKgDay: 40 },
+      { label: "Mild (25 mg/kg/day)", mgKgDay: 25 },
+      { label: "Upper Standard (50 mg/kg/day)", mgKgDay: 50 },
+      { label: "Severe Skin/Bone (100 mg/kg/day)", mgKgDay: 100 }
+    ],
+    freqs: [
+      { label: "TDS (q8h — 3×/day)", div: 3, key: "TDS" },
+      { label: "QID (q6h — 4×/day)", div: 4, key: "QID" },
+      { label: "BD (q12h — mild skin)", div: 2, key: "BD" }
+    ],
+    defaultFreqIdx: 0,
+    calc(w, age, str, reg, freq) {
+      const maxDay = 4000;
+      const rawDay = w * reg.mgKgDay;
+      const capped = rawDay > maxDay;
+      const dayMg = Math.min(rawDay, maxDay);
+      const doseMg = dayMg / freq.div;
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: `${freq.key} (${freq.div === 3 ? 'q8h' : freq.div === 4 ? 'q6h' : 'q12h'})`,
+        capped,
+        capText: capped ? "Max 4 g/day" : "",
+        formula: `${w} kg × ${reg.mgKgDay} mg/kg/day ÷ ${freq.div} = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Max 2–4 g/day. Great first-line choice for impetigo and non-purulent cellulitis."
+      };
+    }
+  },
+  {
+    id: "cefixime",
+    cat: "abx",
+    name: "Cefixime",
+    sub: "3rd-gen Cephalosporin • UTI / Typhoid",
+    strengths: [
+      { label: "50 mg / 5 mL (10 mg/mL)", mgPerMl: 10 },
+      { label: "100 mg / 5 mL (20 mg/mL)", mgPerMl: 20 }
+    ],
+    freqs: [
+      { label: "BD (q12h — 2×/day)", div: 2, key: "BD" },
+      { label: "OD (Once daily)", div: 1, key: "OD" }
+    ],
+    defaultFreqIdx: 0,
+    calc(w, age, str, reg, freq) {
+      const maxDay = 400;
+      const rawDay = w * 8;
+      const capped = rawDay > maxDay;
+      const dayMg = Math.min(rawDay, maxDay);
+      const doseMg = dayMg / freq.div;
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: freq.key,
+        capped,
+        capText: capped ? "Max 400 mg/day" : "",
+        formula: `${w} kg × 8 mg/kg/day ÷ ${freq.div} = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Max 400 mg/day. Useful for typhoid/UTI (check local resistance); poor Strep/Staph coverage."
+      };
+    }
+  },
+  {
+    id: "cefpodoxime",
+    cat: "abx",
+    name: "Cefpodoxime",
+    sub: "3rd-gen Cephalosporin • Give with meals",
+    strengths: [
+      { label: "50 mg / 5 mL (10 mg/mL)", mgPerMl: 10 },
+      { label: "100 mg / 5 mL (20 mg/mL)", mgPerMl: 20 }
+    ],
+    calc(w, age, str) {
+      const maxDay = 400;
+      const rawDay = w * 10;
+      const capped = rawDay > maxDay;
+      const dayMg = Math.min(rawDay, maxDay);
+      const doseMg = dayMg / 2;
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "BD (q12h)",
+        capped,
+        capText: capped ? "Max 400 mg/day" : "",
+        formula: `${w} kg × 10 mg/kg/day ÷ 2 = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Max 400 mg/day. Give with meals for better oral absorption."
+      };
+    }
+  },
+  {
+    id: "azithro",
+    cat: "abx",
+    name: "Azithromycin",
+    sub: "Macrolide • Penicillin allergy / Atypical CAP",
+    strengths: [
+      { label: "100 mg / 5 mL (20 mg/mL)", mgPerMl: 20 },
+      { label: "200 mg / 5 mL (40 mg/mL)", mgPerMl: 40 }
+    ],
+    regimens: [
+      { label: "Day 1 (10 mg/kg) / 3-Day Regimen", mgKg: 10, max: 500, freq: "OD × 3 days (or Day 1)" },
+      { label: "Days 2–5 (5 mg/kg OD)", mgKg: 5, max: 250, freq: "OD (Days 2–5)" }
+    ],
+    calc(w, age, str, reg) {
+      const raw = w * reg.mgKg;
+      const capped = raw > reg.max;
+      const doseMg = Math.min(raw, reg.max);
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: reg.freq,
+        capped,
+        capText: capped ? `Max ${reg.max} mg/day` : "",
+        formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "5-day regimen: 10 mg/kg Day 1, then 5 mg/kg Days 2–5. Max 500 mg/day."
+      };
+    }
+  },
+  {
+    id: "clarithro",
+    cat: "abx",
+    name: "Clarithromycin",
+    sub: "Macrolide • 15 mg/kg/day divided BD",
+    strengths: [
+      { label: "125 mg / 5 mL (25 mg/mL)", mgPerMl: 25 },
+      { label: "250 mg / 5 mL (50 mg/mL)", mgPerMl: 50 }
+    ],
+    calc(w, age, str) {
+      const maxDay = 1000;
+      const rawDay = w * 15;
+      const capped = rawDay > maxDay;
+      const dayMg = Math.min(rawDay, maxDay);
+      const doseMg = dayMg / 2;
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "BD (q12h)",
+        capped,
+        capText: capped ? "Max 1 g/day" : "",
+        formula: `${w} kg × 15 mg/kg/day ÷ 2 = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Max 1 g/day. Metallic taste is a common side effect."
+      };
+    }
+  },
+  {
+    id: "metro",
+    cat: "abx",
+    name: "Metronidazole",
+    sub: "Nitroimidazole • Anaerobic / Protozoal",
+    strengths: [
+      { label: "100 mg / 5 mL (20 mg/mL)", mgPerMl: 20 },
+      { label: "200 mg / 5 mL (40 mg/mL)", mgPerMl: 40 }
+    ],
+    regimens: [
+      { label: "Standard (25 mg/kg/day)", mgKgDay: 25 },
+      { label: "Lower (20 mg/kg/day)", mgKgDay: 20 },
+      { label: "Upper Standard (30 mg/kg/day)", mgKgDay: 30 },
+      { label: "Amoebiasis / Giardiasis (35 mg/kg/day)", mgKgDay: 35 },
+      { label: "High Amoebiasis (50 mg/kg/day)", mgKgDay: 50 }
+    ],
+    calc(w, age, str, reg) {
+      const maxDay = 2250;
+      const rawDay = w * reg.mgKgDay;
+      const capped = rawDay > maxDay;
+      const dayMg = Math.min(rawDay, maxDay);
+      const doseMg = dayMg / 3;
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "TDS (q8h)",
+        capped,
+        capText: capped ? "Adult max reached" : "",
+        formula: `${w} kg × ${reg.mgKgDay} mg/kg/day ÷ 3 = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Give with food. Note bitter taste and potential GI upset."
+      };
+    }
+  },
+
+  // ===================== 2. ANALGESICS =====================
+  {
+    id: "pcm",
+    cat: "analgesic",
+    name: "Paracetamol (Acetaminophen)",
+    sub: "First-line antipyretic & analgesic",
+    strengths: [
+      { label: "120 mg / 5 mL (24 mg/mL)", mgPerMl: 24 },
+      { label: "125 mg / 5 mL (25 mg/mL)", mgPerMl: 25 },
+      { label: "250 mg / 5 mL (50 mg/mL)", mgPerMl: 50 },
+      { label: "Drops: 100 mg / mL", mgPerMl: 100 }
+    ],
+    regimens: [
+      { label: "Standard (15 mg/kg/dose)", mgKg: 15 },
+      { label: "Low (10 mg/kg/dose)", mgKg: 10 }
+    ],
+    calc(w, age, str, reg) {
+      const maxDose = 1000;
+      const raw = w * reg.mgKg;
+      const capped = raw > maxDose;
+      const doseMg = Math.min(raw, maxDose);
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "q4–6h PRN (max 5 doses/24h)",
+        capped,
+        capText: capped ? "Max 1 g/dose" : "",
+        formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Max 60–75 mg/kg/day (never > 4 g/day). Safest first-line in dehydration or suspected dengue."
+      };
+    }
+  },
+  {
+    id: "ibuprofen",
+    cat: "analgesic",
+    name: "Ibuprofen",
+    sub: "NSAID • ≥ 6 months only",
+    strengths: [
+      { label: "100 mg / 5 mL (20 mg/mL)", mgPerMl: 20 }
+    ],
+    regimens: [
+      { label: "Standard (10 mg/kg/dose)", mgKg: 10 },
+      { label: "Low (5 mg/kg/dose)", mgKg: 5 }
+    ],
+    calc(w, age, str, reg) {
+      if (age === "u6m") {
+        return {
+          main: "AVOID (< 6 mo)",
+          mg: "Not recommended",
+          freq: "Use Paracetamol instead",
+          caution: true,
+          capped: true,
+          capText: "Age < 6 mo",
+          formula: "Contraindicated / avoid under 6 months of age.",
+          note: "Avoid in < 6 mo, dehydration, suspected dengue, CKD, or active vomiting."
+        };
+      }
+      const maxDose = 400;
+      const raw = w * reg.mgKg;
+      const capped = raw > maxDose;
+      const doseMg = Math.min(raw, maxDose);
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "q6–8h PRN",
+        capped,
+        capText: capped ? "Max 400 mg/dose" : "",
+        formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Max 40 mg/kg/day (400 mg/dose). Avoid in dehydration, suspected dengue, CKD, or active vomiting."
+      };
+    }
+  },
+  {
+    id: "mefenamic",
+    cat: "analgesic",
+    name: "Mefenamic Acid",
+    sub: "NSAID • Commonly ≥ 6 months",
+    strengths: [
+      { label: "50 mg / 5 mL (10 mg/mL)", mgPerMl: 10 },
+      { label: "100 mg / 5 mL (20 mg/mL)", mgPerMl: 20 }
+    ],
+    regimens: [
+      { label: "Standard (~8 mg/kg/dose)", mgKg: 8 },
+      { label: "Lower (~6.5 mg/kg/dose)", mgKg: 6.5 }
+    ],
+    calc(w, age, str, reg) {
+      if (age === "u6m") {
+        return {
+          main: "AVOID (< 6 mo)",
+          mg: "Not recommended",
+          freq: "Use Paracetamol instead",
+          caution: true,
+          capped: true,
+          capText: "Age < 6 mo",
+          formula: "Avoid under 6 months of age.",
+          note: "Give with food. Same NSAID precautions (avoid in dehydration, dengue, AKI risk)."
+        };
+      }
+      const maxDose = 500;
+      const raw = w * reg.mgKg;
+      const capped = raw > maxDose;
+      const doseMg = Math.min(raw, maxDose);
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "q8h PRN (with food)",
+        capped,
+        capText: capped ? "Adult max 500 mg" : "",
+        formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Typically ~25 mg/kg/day divided q8h. Give with food. Avoid in dehydration/dengue/AKI risk."
+      };
+    }
+  },
+
+  // ===================== 3. GI DRUGS =====================
+  {
+    id: "ondan",
+    cat: "gi",
+    name: "Ondansetron",
+    sub: "Antiemetic • Enable ORS tolerance",
+    strengths: [
+      { label: "2 mg / 5 mL (0.4 mg/mL)", mgPerMl: 0.4 },
+      { label: "4 mg ODT / Tablet", mgPerMl: 4, isTab: true }
+    ],
+    calc(w, age, str) {
+      const maxDose = 8;
+      const raw = w * 0.15;
+      const capped = raw > maxDose;
+      const doseMg = Math.min(raw, maxDose);
+      const band = w < 8 ? "Weight-based" : w <= 15 ? "Fixed band: 2 mg" : w <= 30 ? "Fixed band: 4 mg" : "Fixed band: 4–8 mg";
+      if (str.isTab) {
+        return {
+          main: `${fmtMl(doseMg / 4)} tab`,
+          mg: `${fmtMg(doseMg)} mg / dose`,
+          freq: "Single dose (q8h PRN)",
+          capped,
+          capText: capped ? "Max 8 mg/dose" : "",
+          formula: `${w} kg × 0.15 mg/kg = ${fmtMg(doseMg)} mg (${band})`,
+          note: "Avoid routine multi-day dosing in acute gastroenteritis—use primarily to enable ORS tolerance."
+        };
+      }
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "Single dose (q8h PRN)",
+        capped,
+        capText: capped ? "Max 8 mg/dose" : "",
+        formula: `${w} kg × 0.15 mg/kg = ${fmtMg(doseMg)} mg ÷ 0.4 mg/mL = ${fmtMl(doseMl)} mL (${band})`,
+        note: "Avoid routine multi-day dosing in acute gastroenteritis—use primarily to enable ORS tolerance."
+      };
+    }
+  },
+  {
+    id: "domperidone",
+    cat: "gi",
+    name: "Domperidone",
+    sub: "Prokinetic • Rarely needed (QT risk)",
+    strengths: [
+      { label: "5 mg / 5 mL (1 mg/mL)", mgPerMl: 1 }
+    ],
+    regimens: [
+      { label: "Low (0.2 mg/kg/dose)", mgKg: 0.2 },
+      { label: "Standard (0.3 mg/kg/dose)", mgKg: 0.3 },
+      { label: "Upper (0.4 mg/kg/dose)", mgKg: 0.4 }
+    ],
+    calc(w, age, str, reg) {
+      const maxDose = 10; // ~30 mg/day divided q8h
+      const raw = w * reg.mgKg;
+      const capped = raw > maxDose;
+      const doseMg = Math.min(raw, maxDose);
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "q8h (before meals)",
+        capped,
+        capText: capped ? "Max ~10 mg/dose" : "",
+        formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg ÷ 1 mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Caution: QT prolongation risk (max ~30 mg/day). Ondansetron is generally preferred for acute vomiting."
+      };
+    }
+  },
+  {
+    id: "zinc",
+    cat: "gi",
+    name: "Zinc Sulfate (Elemental)",
+    sub: "Acute diarrhea • WHO / IAP standard",
+    strengths: [
+      { label: "20 mg / 5 mL elemental zinc (4 mg/mL)", mgPerMl: 4 }
+    ],
+    calc(w, age, str) {
+      const mg = age === "u6m" ? 10 : 20;
+      const ml = mg / str.mgPerMl;
+      return {
+        main: `${fmtMl(ml)} mL`,
+        mg: `${mg} mg elemental / day`,
+        freq: "OD × 10–14 days",
+        capped: false,
+        capText: "",
+        formula: `Age-based: ${age === 'u6m' ? '< 6 mo → 10 mg' : '≥ 6 mo → 20 mg'} ÷ 4 mg/mL = ${fmtMl(ml)} mL`,
+        note: "Standard WHO/IAP recommendation for pediatric acute diarrhea (continue full 10–14 days)."
+      };
+    }
+  },
+  {
+    id: "ors",
+    cat: "gi",
+    name: "ORS (WHO Low-Osmolarity)",
+    sub: "1 packet in 1 L clean water (discard after 24h)",
+    strengths: [
+      { label: "Standard WHO ORS (1 L / 200 mL packs)", mgPerMl: 1 }
+    ],
+    calc(w, age) {
+      const planB = Math.round(w * 75);
+      const ongoing = (age === "u6m" || age === "6m2y") ? "50–100 mL / loose stool" : "100–200 mL / loose stool";
+      return {
+        main: `${planB} mL`,
+        mg: `Plan B: over 4 hrs`,
+        freq: ongoing,
+        capped: false,
+        capText: "",
+        formula: `Plan B (some dehydration): ${w} kg × 75 mL/kg = ${planB} mL over 4 hours`,
+        note: "Give small frequent sips (spoon/syringe if vomiting). Discard mixed ORS after 24 hours."
+      };
+    }
+  },
+  {
+    id: "lactulose",
+    cat: "gi",
+    name: "Lactulose",
+    sub: "Osmotic laxative • Constipation",
+    strengths: [
+      { label: "3.33 g / 5 mL (10 g / 15 mL)", mgPerMl: 1 }
+    ],
+    regimens: [
+      { label: "1 mL/kg/day", mlKgDay: 1 },
+      { label: "2 mL/kg/day", mlKgDay: 2 },
+      { label: "3 mL/kg/day", mlKgDay: 3 }
+    ],
+    calc(w, age, str, reg) {
+      const dayMl = Math.min(w * reg.mlKgDay, 60);
+      const capped = (w * reg.mlKgDay) > 60;
+      return {
+        main: `${fmtMl(dayMl)} mL / day`,
+        mg: `or ${fmtMl(dayMl / 2)} mL BD`,
+        freq: "OD or divided BD",
+        capped,
+        capText: capped ? "Typical max ~60 mL/day" : "",
+        formula: `${w} kg × ${reg.mlKgDay} mL/kg/day = ${fmtMl(dayMl)} mL/day`,
+        note: "Titrate dose to achieve soft, painless daily stool."
+      };
+    }
+  },
+
+  // ===================== 4. ALLERGY & ASTHMA =====================
+  {
+    id: "cetirizine",
+    cat: "allergy",
+    name: "Cetirizine",
+    sub: "H1-antihistamine • Age-based dosing",
+    strengths: [
+      { label: "5 mg / 5 mL (1 mg/mL)", mgPerMl: 1 }
+    ],
+    calc(w, age, str) {
+      if (age === "u6m") {
+        return {
+          main: "Consult (< 6 mo)",
+          mg: "Not routine < 6 mo",
+          freq: "—",
+          caution: true,
+          capped: true,
+          capText: "Age < 6 mo",
+          formula: "Age-based guideline starts at 6 months.",
+          note: "First-line non/minimally sedating H1-antihistamine for urticaria and allergic rhinitis."
+        };
+      }
+      const map = {
+        "6m2y": { mg: 2.5, txt: "2.5 mg", freq: "OD (max BD)" },
+        "2to5": { mg: 2.5, txt: "2.5–5 mg", freq: "OD" },
+        "6to11": { mg: 5, txt: "5–10 mg", freq: "OD" },
+        "12to14": { mg: 10, txt: "5–10 mg", freq: "OD" },
+        "15p": { mg: 10, txt: "5–10 mg", freq: "OD" }
+      };
+      const d = map[age];
+      return {
+        main: age === "2to5" ? "2.5–5 mL" : (age === "6to11" || age === "12to14" || age === "15p") ? "5–10 mL" : `${d.mg} mL`,
+        mg: `${d.txt} / dose`,
+        freq: d.freq,
+        capped: d.mg === 10,
+        capText: d.mg === 10 ? "Max 10 mg/day" : "",
+        formula: `Age band → ${d.txt} ÷ 1 mg/mL syrup`,
+        note: "Max 10 mg/day. First-line for urticaria / rhinitis."
+      };
+    }
+  },
+  {
+    id: "levocet",
+    cat: "allergy",
+    name: "Levocetirizine",
+    sub: "H1-antihistamine • Evening OD",
+    strengths: [
+      { label: "2.5 mg / 5 mL (0.5 mg/mL)", mgPerMl: 0.5 }
+    ],
+    calc(w, age, str) {
+      if (age === "u6m" || age === "6m2y") {
+        return {
+          main: "Consult (< 2 yr)",
+          mg: "Standard chart starts ≥ 2 yr",
+          freq: "—",
+          caution: true,
+          capped: true,
+          capText: "Age < 2 yr",
+          formula: "Standard age-based bands: 2–5 yr (1.25 mg), 6–11 yr (2.5 mg), ≥ 12 yr (5 mg).",
+          note: "Max 5 mg/day. Consider Cetirizine for 6 mo–2 yr."
+        };
+      }
+      const mg = age === "2to5" ? 1.25 : age === "6to11" ? 2.5 : 5;
+      const ml = mg / str.mgPerMl;
+      return {
+        main: `${fmtMl(ml)} mL`,
+        mg: `${mg} mg / day`,
+        freq: "OD (evening)",
+        capped: mg === 5,
+        capText: mg === 5 ? "Max 5 mg/day" : "",
+        formula: `Age band → ${mg} mg ÷ 0.5 mg/mL = ${fmtMl(ml)} mL`,
+        note: "Max 5 mg/day. Give once daily in the evening."
+      };
+    }
+  },
+  {
+    id: "fexo",
+    cat: "allergy",
+    name: "Fexofenadine",
+    sub: "Non-sedating • Daytime allergies",
+    strengths: [
+      { label: "30 mg / 5 mL (6 mg/mL)", mgPerMl: 6 }
+    ],
+    calc(w, age, str) {
+      if (age === "u6m") {
+        return {
+          main: "Consult (< 6 mo)",
+          mg: "Starts at 6 months",
+          freq: "—",
+          caution: true,
+          capped: true,
+          capText: "Age < 6 mo",
+          formula: "Age-based guideline starts at 6 months.",
+          note: "Very low sedation; good for daytime allergic symptoms."
+        };
+      }
+      const mg = age === "6m2y" ? 15 : (age === "2to5" || age === "6to11") ? 30 : 60;
+      const ml = mg / str.mgPerMl;
+      return {
+        main: `${fmtMl(ml)} mL`,
+        mg: `${mg} mg / dose`,
+        freq: mg === 60 ? "BD (or 120–180 mg OD)" : "BD",
+        capped: false,
+        capText: "",
+        formula: `Age band → ${mg} mg ÷ 6 mg/mL = ${fmtMl(ml)} mL`,
+        note: "Very low sedation; good for daytime allergic symptoms."
+      };
+    }
+  },
+  {
+    id: "hydroxyzine",
+    cat: "allergy",
+    name: "Hydroxyzine",
+    sub: "Sedating H1 • Intense nighttime itching",
+    strengths: [
+      { label: "10 mg / 5 mL (2 mg/mL)", mgPerMl: 2 }
+    ],
+    regimens: [
+      { label: "Standard (0.5 mg/kg/dose)", mgKg: 0.5 },
+      { label: "Upper (1 mg/kg/dose)", mgKg: 1.0 }
+    ],
+    calc(w, age, str, reg) {
+      const maxDose = 25;
+      const raw = w * reg.mgKg;
+      const capped = raw > maxDose;
+      const doseMg = Math.min(raw, maxDose);
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "q6–8h PRN",
+        capped,
+        capText: capped ? "Typical max 25 mg/dose" : "",
+        formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg ÷ 2 mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Sedating (or 2 mg/kg/day divided). Useful for intense nighttime itching (urticaria / scabies)."
+      };
+    }
+  },
+  {
+    id: "pred",
+    cat: "allergy",
+    name: "Prednisolone",
+    sub: "Oral steroid • Acute asthma / croup",
+    strengths: [
+      { label: "5 mg / 5 mL (1 mg/mL)", mgPerMl: 1 },
+      { label: "15 mg / 5 mL (3 mg/mL)", mgPerMl: 3 }
+    ],
+    regimens: [
+      { label: "1 mg/kg/day", mgKg: 1 },
+      { label: "1.5 mg/kg/day", mgKg: 1.5 },
+      { label: "2 mg/kg/day", mgKg: 2 }
+    ],
+    calc(w, age, str, reg) {
+      const maxDay = 60;
+      const raw = w * reg.mgKg;
+      const capped = raw > maxDay;
+      const dayMg = Math.min(raw, maxDay);
+      const dayMl = dayMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(dayMl)} mL / day`,
+        mg: `${fmtMg(dayMg)} mg / day`,
+        freq: "OD (or divided BD) × 3–5 days",
+        capped,
+        capText: capped ? "Max 40–60 mg/day" : "",
+        formula: `${w} kg × ${reg.mgKg} mg/kg/day = ${fmtMg(dayMg)} mg ÷ ${str.mgPerMl} mg/mL = ${fmtMl(dayMl)} mL`,
+        note: "Max 40–60 mg/day. No taper needed for short 3–5 day bursts."
+      };
+    }
+  },
+  {
+    id: "dexa",
+    cat: "allergy",
+    name: "Dexamethasone",
+    sub: "Drug of choice for mild-to-severe croup",
+    strengths: [
+      { label: "0.5 mg / 5 mL elixir (0.1 mg/mL)", mgPerMl: 0.1 },
+      { label: "0.5 mg Tablet (crushable)", mgPerMl: 0.5, isTab: true }
+    ],
+    regimens: [
+      { label: "Severe Croup (0.6 mg/kg)", mgKg: 0.6 },
+      { label: "Mild–Mod Croup (0.15 mg/kg)", mgKg: 0.15 },
+      { label: "Moderate (0.3 mg/kg)", mgKg: 0.3 }
+    ],
+    calc(w, age, str, reg) {
+      const maxDose = 16;
+      const raw = w * reg.mgKg;
+      const capped = raw > maxDose;
+      const doseMg = Math.min(raw, maxDose);
+      if (str.isTab) {
+        return {
+          main: `${fmtMl(doseMg / 0.5)} tabs`,
+          mg: `${fmtMg(doseMg)} mg`,
+          freq: "Single oral dose",
+          capped,
+          capText: capped ? "Max 10–16 mg" : "",
+          formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg (0.5 mg tabs)`,
+          note: "Max 10–16 mg. Drug of choice for mild-to-severe croup."
+        };
+      }
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg`,
+        freq: "Single oral dose",
+        capped,
+        capText: capped ? "Max 10–16 mg" : "",
+        formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg ÷ 0.1 mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Max 10–16 mg. Elixir volume can be large—crushed tablets often easier for older children."
+      };
+    }
+  },
+  {
+    id: "salbutamol_oral",
+    cat: "allergy",
+    name: "Oral Salbutamol",
+    sub: "Avoid routinely • Inferior to MDI/nebulizer",
+    avoidCard: true,
+    strengths: [
+      { label: "2 mg / 5 mL (0.4 mg/mL)", mgPerMl: 0.4 }
+    ],
+    regimens: [
+      { label: "0.1 mg/kg/dose", mgKg: 0.1 },
+      { label: "0.15 mg/kg/dose", mgKg: 0.15 }
+    ],
+    calc(w, age, str, reg) {
+      const maxDose = 4;
+      const raw = w * reg.mgKg;
+      const capped = raw > maxDose;
+      const doseMg = Math.min(raw, maxDose);
+      const doseMl = doseMg / str.mgPerMl;
+      return {
+        main: `${fmtMl(doseMl)} mL`,
+        mg: `${fmtMg(doseMg)} mg / dose`,
+        freq: "q8h (if no inhaler)",
+        caution: true,
+        capped: true,
+        capText: "Avoid Routinely",
+        formula: `${w} kg × ${reg.mgKg} mg/kg = ${fmtMg(doseMg)} mg ÷ 0.4 mg/mL = ${fmtMl(doseMl)} mL`,
+        note: "Strongly inferior to inhaled/nebulized salbutamol (more tremor/tachycardia, weaker bronchodilation). Use MDI + spacer or nebulizer whenever available."
+      };
+    }
+  },
+  {
+    id: "montelukast",
+    cat: "allergy",
+    name: "Montelukast",
+    sub: "Controller only • NOT for acute attacks",
+    strengths: [
+      { label: "Age-matched granules / chewable", mgPerMl: 1 }
+    ],
+    calc(w, age) {
+      if (age === "u6m") {
+        return {
+          main: "Consult (< 6 mo)",
+          mg: "Starts at 6 months",
+          freq: "—",
+          caution: true,
+          capped: true,
+          capText: "Age < 6 mo",
+          formula: "6 mo–5 yr: 4 mg • 6–14 yr: 5 mg • ≥ 15 yr: 10 mg",
+          note: "Not for acute attacks. Screen for neuropsychiatric side effects (nightmares, irritability)."
+        };
+      }
+      const mg = (age === "6m2y" || age === "2to5") ? 4 : (age === "6to11" || age === "12to14") ? 5 : 10;
+      const form = mg === 4 ? "granules / chewable" : mg === 5 ? "chewable tab" : "tablet";
+      return {
+        main: `${mg} mg`,
+        mg: `1× ${mg} mg ${form}`,
+        freq: "OD (evening)",
+        capped: false,
+        capText: "",
+        formula: `Age-based: ${mg} mg once daily in the evening`,
+        note: "Not for acute attacks. Screen for neuropsychiatric side effects (nightmares, irritability)."
+      };
+    }
+  }
+];
+
+function renderPresets() {
+  const el = document.getElementById("presets");
+  el.innerHTML = PRESET_WEIGHTS.map(w =>
+    `<button class="preset-btn ${Number(state.weight) === w ? 'active' : ''}" onclick="setWeight(${w})">${w} kg</button>`
+  ).join("");
+}
+
+function setWeight(w) {
+  state.weight = Math.max(2, Math.min(60, parseFloat(w) || 12));
+  document.getElementById("weightInput").value = state.weight;
+  document.getElementById("weightSlider").value = Math.min(50, Math.max(3, state.weight));
+  renderPresets();
+  renderDrugs();
+}
+
+function getDrugSel(drug) {
+  const strIdx = state.overrides[drug.id + "_str"] ?? 0;
+  const regIdx = state.overrides[drug.id + "_reg"] ?? 0;
+  const freqIdx = state.overrides[drug.id + "_freqIdx"] ?? (drug.defaultFreqIdx ?? 0);
+  return {
+    str: drug.strengths[strIdx],
+    strIdx,
+    reg: drug.regimens ? drug.regimens[regIdx] : null,
+    regIdx,
+    freq: drug.freqs ? drug.freqs[freqIdx] : null,
+    freqIdx
+  };
+}
+
+function updateOverride(key, val) {
+  state.overrides[key] = Number(val);
+  renderDrugs();
+}
+
+function renderDrugs() {
+  const container = document.getElementById("drugList");
+  const q = state.search.trim().toLowerCase();
+  const filtered = DRUGS.filter(d => {
+    const matchCat = state.cat === "all" || d.cat === state.cat;
+    const matchQ = !q || d.name.toLowerCase().includes(q) || d.sub.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty-state">No matching drugs found.</div>`;
+    return;
+  }
+
+  let html = "";
+  let lastCat = "";
+  filtered.forEach(d => {
+    if (d.cat !== lastCat) {
+      html += `<div class="section-title">${CATEGORIES[d.cat]}</div>`;
+      lastCat = d.cat;
+    }
+    const sel = getDrugSel(d);
+    const res = d.calc(state.weight, state.age, sel.str, sel.reg, sel.freq);
+
+    const badgeHtml = res.caution
+      ? `<span class="badge badge-avoid">${res.capText || 'Caution'}</span>`
+      : res.capped
+      ? `<span class="badge badge-cap">${res.capText || 'Max Cap'}</span>`
+      : `<span class="badge badge-ok">${d.cat === 'abx' ? 'Abx' : d.cat === 'analgesic' ? 'Pain/Fever' : d.cat === 'gi' ? 'GI' : 'Allergy/Asthma'}</span>`;
+
+    let ctrls = "";
+    if (d.strengths.length > 1) {
+      ctrls += `<div class="ctrl"><label>Strength</label><select onchange="updateOverride('${d.id}_str', this.value)">${
+        d.strengths.map((s, i) => `<option value="${i}" ${i === sel.strIdx ? 'selected' : ''}>${s.label}</option>`).join("")
+      }</select></div>`;
+    }
+    if (d.regimens) {
+      ctrls += `<div class="ctrl"><label>Regimen</label><select onchange="updateOverride('${d.id}_reg', this.value)">${
+        d.regimens.map((r, i) => `<option value="${i}" ${i === sel.regIdx ? 'selected' : ''}>${r.label}</option>`).join("")
+      }</select></div>`;
+    }
+    if (d.freqs) {
+      ctrls += `<div class="ctrl"><label>Frequency</label><select onchange="updateOverride('${d.id}_freqIdx', this.value)">${
+        d.freqs.map((f, i) => `<option value="${i}" ${i === sel.freqIdx ? 'selected' : ''}>${f.label}</option>`).join("")
+      }</select></div>`;
+    }
+
+    html += `
+      <div class="drug-card ${d.avoidCard ? 'avoid-card' : ''}">
+        <div class="drug-head">
+          <div>
+            <div class="drug-name">${d.name}</div>
+            <div class="drug-sub">${d.sub}</div>
           </div>
+          ${badgeHtml}
         </div>
-
-        <!-- Age Group Selector -->
-        <div class="lg:col-span-5 lg:border-l lg:border-slate-200 lg:pl-6">
-          <p class="mb-2 text-sm font-bold text-slate-800">Age Group <span class="text-xs font-normal text-slate-500">(guides Cetirizine dosing)</span></p>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" data-age="6mo-2yr" class="age-btn rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-sky-50">6 mo – 2 yr</button>
-            <button type="button" data-age="2-5yr" class="age-btn rounded-xl border border-sky-500 bg-sky-600 px-3 py-2.5 text-xs font-semibold text-white">2 – 5 yr</button>
-            <button type="button" data-age="6-11yr" class="age-btn rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-sky-50">6 – 11 yr</button>
-            <button type="button" data-age=">=12yr" class="age-btn rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-sky-50">≥ 12 yr</button>
+        ${ctrls ? `<div class="controls">${ctrls}</div>` : ''}
+        <div class="dose-box ${res.caution ? 'caution' : ''}">
+          <div>
+            <div class="dose-main">${res.main}</div>
+            <div class="dose-mg">${res.mg}</div>
           </div>
+          <div class="dose-freq">${res.freq}</div>
         </div>
+        <div class="formula">${res.formula}</div>
+        <div class="note">${res.note}</div>
       </div>
-    </section>
+    `;
+  });
+  container.innerHTML = html;
+}
 
-    <!-- Drug Cards Grid -->
-    <section class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+function resetAll() {
+  state.weight = 12;
+  state.age = "2to5";
+  state.cat = "all";
+  state.search = "";
+  state.overrides = {};
+  document.getElementById("weightInput").value = 12;
+  document.getElementById("weightSlider").value = 12;
+  document.getElementById("ageSelect").value = "2to5";
+  document.getElementById("searchInput").value = "";
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.cat === "all"));
+  renderPresets();
+  renderDrugs();
+}
 
-      <!-- 1. PARACETAMOL -->
-      <article class="dose-card flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="mb-3 flex items-start justify-between gap-2">
-          <div>
-            <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-800">Analgesic / Antipyretic</span>
-            <h2 class="mt-1.5 text-lg font-bold text-slate-900">Paracetamol</h2>
-            <p class="text-xs text-slate-500">Acetaminophen • q4–6h PRN</p>
-          </div>
-          <span id="pcm-cap" class="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">Max Cap</span>
-        </div>
+function copySummary() {
+  const ageLabel = document.getElementById("ageSelect").selectedOptions[0].text;
+  let lines = [`PediDose Summary — ${state.weight} kg (${ageLabel})`, `--------------------------------`];
+  DRUGS.forEach(d => {
+    const sel = getDrugSel(d);
+    const res = d.calc(state.weight, state.age, sel.str, sel.reg, sel.freq);
+    lines.push(`${d.name}: ${res.main} (${res.mg}) — ${res.freq}`);
+  });
+  const text = lines.join("\n");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(showToast).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+  showToast();
+}
+function showToast() {
+  const t = document.getElementById("toast");
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
 
-        <div class="mb-3 space-y-2.5">
-          <div>
-            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Dose Target</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" data-pcm-dose="10" class="pcm-dose-btn rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700">10 mg/kg</button>
-              <button type="button" data-pcm-dose="15" class="pcm-dose-btn rounded-lg border border-emerald-600 bg-emerald-600 py-1.5 text-xs font-semibold text-white">15 mg/kg</button>
-            </div>
-          </div>
-          <div>
-            <label for="pcm-strength" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Concentration</label>
-            <select id="pcm-strength" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-emerald-500 focus:outline-none">
-              <option value="24">Syrup 120 mg / 5 mL (24 mg/mL)</option>
-              <option value="25" selected>Syrup 125 mg / 5 mL (25 mg/mL)</option>
-              <option value="50">Syrup 250 mg / 5 mL (50 mg/mL)</option>
-              <option value="100">Drops 100 mg / mL</option>
-            </select>
-          </div>
-        </div>
+// Event bindings
+document.getElementById("weightSlider").addEventListener("input", e => setWeight(e.target.value));
+document.getElementById("weightInput").addEventListener("input", e => {
+  const val = parseFloat(e.target.value);
+  if (!isNaN(val) && val > 0) {
+    state.weight = Math.min(60, val);
+    document.getElementById("weightSlider").value = Math.min(50, Math.max(3, state.weight));
+    renderPresets();
+    renderDrugs();
+  }
+});
+document.getElementById("ageSelect").addEventListener("change", e => {
+  state.age = e.target.value;
+  renderDrugs();
+});
+document.getElementById("searchInput").addEventListener("input", e => {
+  state.search = e.target.value;
+  renderDrugs();
+});
+document.getElementById("tabs").addEventListener("click", e => {
+  if (e.target.classList.contains("tab-btn")) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    e.target.classList.add("active");
+    state.cat = e.target.dataset.cat;
+    renderDrugs();
+  }
+});
 
-        <div class="mt-auto rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
-          <div class="flex items-baseline justify-between gap-2">
-            <span class="text-xs font-semibold uppercase tracking-wide text-emerald-800">Per Dose</span>
-            <span id="pcm-mg" class="text-xs font-bold text-emerald-900">180 mg</span>
-          </div>
-          <div id="pcm-ml" class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">7.2 mL</div>
-          <div id="pcm-formula" class="mt-1.5 text-[11px] font-medium text-slate-600">12 kg × 15 mg/kg ÷ 25 mg/mL = 7.2 mL</div>
-          <p class="mt-1 text-[11px] text-slate-500">Max single dose: 1,000 mg • Max 60–75 mg/kg/day (≤ 4 g/day)</p>
-        </div>
-      </article>
-
-      <!-- 2. AMOXICILLIN -->
-      <article class="dose-card flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="mb-3 flex items-start justify-between gap-2">
-          <div>
-            <span class="inline-flex rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-800">Antibiotic</span>
-            <h2 class="mt-1.5 text-lg font-bold text-slate-900">Amoxicillin</h2>
-            <p id="amox-freq-label" class="text-xs text-slate-500">Standard • Divided BD (q12h)</p>
-          </div>
-          <span id="amox-cap" class="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">Max Cap</span>
-        </div>
-
-        <div class="mb-3 space-y-2.5">
-          <div>
-            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Regimen</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" data-amox-mode="std" class="amox-mode-btn rounded-lg border border-blue-600 bg-blue-600 py-1.5 text-xs font-semibold text-white">40 mg/kg/day</button>
-              <button type="button" data-amox-mode="high" class="amox-mode-btn rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700">90 mg/kg (AOM/CAP)</button>
-            </div>
-          </div>
-          <div>
-            <label for="amox-strength" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Concentration</label>
-            <select id="amox-strength" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none">
-              <option value="25">Syrup 125 mg / 5 mL (25 mg/mL)</option>
-              <option value="50" selected>Syrup 250 mg / 5 mL (50 mg/mL)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="mt-auto rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
-          <div class="flex items-baseline justify-between gap-2">
-            <span class="text-xs font-semibold uppercase tracking-wide text-blue-800">Per Dose (BD)</span>
-            <span id="amox-mg" class="text-xs font-bold text-blue-900">240 mg</span>
-          </div>
-          <div id="amox-ml" class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">4.8 mL</div>
-          <div id="amox-formula" class="mt-1.5 text-[11px] font-medium text-slate-600">Total 480 mg/day ÷ 2 ÷ 50 mg/mL = 4.8 mL</div>
-          <p id="amox-daily" class="mt-1 text-[11px] text-slate-500">Daily total: 480 mg/day • Max daily cap: 3,000 mg/day</p>
-        </div>
-      </article>
-
-      <!-- 3. CEFIXIME -->
-      <article class="dose-card flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="mb-3 flex items-start justify-between gap-2">
-          <div>
-            <span class="inline-flex rounded-full bg-blue-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-blue-800">Antibiotic</span>
-            <h2 class="mt-1.5 text-lg font-bold text-slate-900">Cefixime</h2>
-            <p class="text-xs text-slate-500">8 mg/kg/day • 3rd-gen cephalosporin</p>
-          </div>
-          <span id="cef-cap" class="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">Max Cap</span>
-        </div>
-
-        <div class="mb-3 space-y-2.5">
-          <div>
-            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Schedule</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" data-cef-div="1" class="cef-div-btn rounded-lg border border-blue-600 bg-blue-600 py-1.5 text-xs font-semibold text-white">Once Daily (OD)</button>
-              <button type="button" data-cef-div="2" class="cef-div-btn rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700">Divided BD (q12h)</button>
-            </div>
-          </div>
-          <div>
-            <label for="cef-strength" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Concentration</label>
-            <select id="cef-strength" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none">
-              <option value="10" selected>Syrup 50 mg / 5 mL (10 mg/mL)</option>
-              <option value="20">Syrup 100 mg / 5 mL (20 mg/mL)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="mt-auto rounded-xl border border-blue-100 bg-blue-50/70 p-3.5">
-          <div class="flex items-baseline justify-between gap-2">
-            <span id="cef-dose-label" class="text-xs font-semibold uppercase tracking-wide text-blue-800">Per Dose (OD)</span>
-            <span id="cef-mg" class="text-xs font-bold text-blue-900">96 mg</span>
-          </div>
-          <div id="cef-ml" class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">9.6 mL</div>
-          <div id="cef-formula" class="mt-1.5 text-[11px] font-medium text-slate-600">12 kg × 8 mg/kg ÷ 1 ÷ 10 mg/mL = 9.6 mL</div>
-          <p id="cef-daily" class="mt-1 text-[11px] text-slate-500">Daily total: 96 mg/day • Max daily cap: 400 mg/day</p>
-        </div>
-      </article>
-
-      <!-- 4. ONDANSETRON -->
-      <article class="dose-card flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="mb-3 flex items-start justify-between gap-2">
-          <div>
-            <span class="inline-flex rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-teal-800">GI / Antiemetic</span>
-            <h2 class="mt-1.5 text-lg font-bold text-slate-900">Ondansetron</h2>
-            <p class="text-xs text-slate-500">0.15 mg/kg/dose • Single dose / q8h PRN</p>
-          </div>
-          <span id="ond-cap" class="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">Max Cap</span>
-        </div>
-
-        <div class="mb-3">
-          <label for="ond-strength" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Concentration</label>
-          <select id="ond-strength" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none">
-            <option value="0.4" selected>Syrup 2 mg / 5 mL (0.4 mg/mL)</option>
-          </select>
-        </div>
-
-        <div class="mt-auto rounded-xl border border-teal-100 bg-teal-50/70 p-3.5">
-          <div class="flex items-baseline justify-between gap-2">
-            <span class="text-xs font-semibold uppercase tracking-wide text-teal-800">Per Dose</span>
-            <span id="ond-mg" class="text-xs font-bold text-teal-900">1.8 mg</span>
-          </div>
-          <div id="ond-ml" class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">4.5 mL</div>
-          <div id="ond-formula" class="mt-1.5 text-[11px] font-medium text-slate-600">12 kg × 0.15 mg/kg ÷ 0.4 mg/mL = 4.5 mL</div>
-          <p class="mt-1 text-[11px] text-slate-500">Fixed bands: 8–15 kg: 2 mg • 15–30 kg: 4 mg • &gt;30 kg: 4–8 mg (max 8 mg)</p>
-        </div>
-      </article>
-
-      <!-- 5. CETIRIZINE -->
-      <article class="dose-card flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="mb-3 flex items-start justify-between gap-2">
-          <div>
-            <span class="inline-flex rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-purple-800">Anti-Allergic</span>
-            <h2 class="mt-1.5 text-lg font-bold text-slate-900">Cetirizine</h2>
-            <p class="text-xs text-slate-500">Age-banded dosing • Once daily (OD)</p>
-          </div>
-          <span id="cet-cap" class="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">Max Cap</span>
-        </div>
-
-        <div class="mb-3">
-          <label for="cet-strength" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Concentration</label>
-          <select id="cet-strength" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-purple-500 focus:outline-none">
-            <option value="1" selected>Syrup 5 mg / 5 mL (1 mg/mL)</option>
-          </select>
-        </div>
-
-        <div class="mt-auto rounded-xl border border-purple-100 bg-purple-50/70 p-3.5">
-          <div class="flex items-baseline justify-between gap-2">
-            <span id="cet-age-label" class="text-xs font-semibold uppercase tracking-wide text-purple-800">Age 2–5 yr (OD)</span>
-            <span id="cet-mg" class="text-xs font-bold text-purple-900">2.5 – 5 mg</span>
-          </div>
-          <div id="cet-ml" class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">2.5 – 5 mL</div>
-          <div id="cet-formula" class="mt-1.5 text-[11px] font-medium text-slate-600">Standard age band: 2–5 yr → 2.5–5 mg OD</div>
-          <p class="mt-1 text-[11px] text-slate-500">6mo–2yr: 2.5 mg • 2–5yr: 2.5–5 mg • ≥6yr: 5–10 mg (max 10 mg/day)</p>
-        </div>
-      </article>
-
-      <!-- 6. PREDNISOLONE -->
-      <article class="dose-card flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div class="mb-3 flex items-start justify-between gap-2">
-          <div>
-            <span class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-rose-800">Steroid</span>
-            <h2 class="mt-1.5 text-lg font-bold text-slate-900">Prednisolone</h2>
-            <p class="text-xs text-slate-500">Acute asthma / croup • OD × 3–5 days</p>
-          </div>
-          <span id="pred-cap" class="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">Max Cap</span>
-        </div>
-
-        <div class="mb-3 space-y-2.5">
-          <div>
-            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Dose Target</label>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" data-pred-dose="1" class="pred-dose-btn rounded-lg border border-rose-600 bg-rose-600 py-1.5 text-xs font-semibold text-white">1 mg/kg/day</button>
-              <button type="button" data-pred-dose="2" class="pred-dose-btn rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700">2 mg/kg/day</button>
-            </div>
-          </div>
-          <div>
-            <label for="pred-strength" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Concentration</label>
-            <select id="pred-strength" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-800 focus:border-rose-500 focus:outline-none">
-              <option value="1" selected>Syrup 5 mg / 5 mL (1 mg/mL)</option>
-              <option value="3">Syrup 15 mg / 5 mL (3 mg/mL)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="mt-auto rounded-xl border border-rose-100 bg-rose-50/70 p-3.5">
-          <div class="flex items-baseline justify-between gap-2">
-            <span class="text-xs font-semibold uppercase tracking-wide text-rose-800">Per Dose (OD)</span>
-            <span id="pred-mg" class="text-xs font-bold text-rose-900">12 mg</span>
-          </div>
-          <div id="pred-ml" class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">12 mL</div>
-          <div id="pred-formula" class="mt-1.5 text-[11px] font-medium text-slate-600">12 kg × 1 mg/kg ÷ 1 mg/mL = 12 mL</div>
-          <p class="mt-1 text-[11px] text-slate-500">Max daily cap: 60 mg/day • No taper needed for 3–5 day course</p>
-        </div>
-      </article>
-
-    </section>
-
-    <footer class="mt-6 text-center text-xs text-slate-400">
-      Verify weight, drug concentration, allergies, and clinical indication before every pediatric prescription.
-    </footer>
-  </main>
-
-  <script>
-    // Application State
-    const state = {
-      weight: 12,
-      ageGroup: '2-5yr',
-      pcmDosePerKg: 15,
-      amoxMode: 'std', // 'std' = 40 mg/kg/day, 'high' = 90 mg/kg/day
-      cefDivisions: 1, // 1 = OD, 2 = BD
-      predDosePerKg: 1
-    };
-
-    const el = {
-      weightInput: document.getElementById('weight-input'),
-      weightSlider: document.getElementById('weight-slider'),
-      pcmStrength: document.getElementById('pcm-strength'),
-      amoxStrength: document.getElementById('amox-strength'),
-      cefStrength: document.getElementById('cef-strength'),
-      ondStrength: document.getElementById('ond-strength'),
-      cetStrength: document.getElementById('cet-strength'),
-      predStrength: document.getElementById('pred-strength'),
-      toast: document.getElementById('toast'),
-      toastText: document.getElementById('toast-text')
-    };
-
-    function fmt(num) {
-      return Number(num.toFixed(1)).toString();
-    }
-
-    function showToast(message) {
-      el.toastText.textContent = message;
-      el.toast.classList.remove('hidden');
-      el.toast.classList.add('flex');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        el.toast.classList.add('hidden');
-        el.toast.classList.remove('flex');
-      }, 2200);
-    }
-
-    function setActiveToggle(selector, matchAttr, value, activeClasses, inactiveClasses) {
-      document.querySelectorAll(selector).forEach(btn => {
-        const isMatch = String(btn.getAttribute(matchAttr)) === String(value);
-        btn.classList.remove(...activeClasses, ...inactiveClasses);
-        btn.classList.add(...(isMatch ? activeClasses : inactiveClasses));
-      });
-    }
-
-    function calculateAll() {
-      const w = state.weight;
-
-      // 1. Paracetamol
-      const pcmConc = parseFloat(el.pcmStrength.value);
-      const pcmRawMg = w * state.pcmDosePerKg;
-      const pcmCapped = pcmRawMg > 1000;
-      const pcmMg = Math.min(pcmRawMg, 1000);
-      const pcmMl = pcmMg / pcmConc;
-      document.getElementById('pcm-mg').textContent = `${fmt(pcmMg)} mg`;
-      document.getElementById('pcm-ml').textContent = `${fmt(pcmMl)} mL`;
-      document.getElementById('pcm-formula').textContent = pcmCapped
-        ? `Capped at 1,000 mg ÷ ${pcmConc} mg/mL = ${fmt(pcmMl)} mL`
-        : `${fmt(w)} kg × ${state.pcmDosePerKg} mg/kg ÷ ${pcmConc} mg/mL = ${fmt(pcmMl)} mL`;
-      document.getElementById('pcm-cap').classList.toggle('hidden', !pcmCapped);
-
-      // 2. Amoxicillin (divided BD)
-      const amoxDailyTarget = state.amoxMode === 'high' ? 90 : 40;
-      const amoxConc = parseFloat(el.amoxStrength.value);
-      const amoxRawDaily = w * amoxDailyTarget;
-      const amoxCapped = amoxRawDaily > 3000;
-      const amoxDaily = Math.min(amoxRawDaily, 3000);
-      const amoxPerDoseMg = amoxDaily / 2;
-      const amoxPerDoseMl = amoxPerDoseMg / amoxConc;
-      document.getElementById('amox-freq-label').textContent =
-        state.amoxMode === 'high' ? 'High-dose AOM/CAP • Divided BD (q12h)' : 'Standard • Divided BD (q12h)';
-      document.getElementById('amox-mg').textContent = `${fmt(amoxPerDoseMg)} mg`;
-      document.getElementById('amox-ml').textContent = `${fmt(amoxPerDoseMl)} mL`;
-      document.getElementById('amox-formula').textContent = `Total ${fmt(amoxDaily)} mg/day ÷ 2 ÷ ${amoxConc} mg/mL = ${fmt(amoxPerDoseMl)} mL`;
-      document.getElementById('amox-daily').textContent = `Daily total: ${fmt(amoxDaily)} mg/day • Max daily cap: 3,000 mg/day`;
-      document.getElementById('amox-cap').classList.toggle('hidden', !amoxCapped);
-
-      // 3. Cefixime (8 mg/kg/day, OD or BD)
-      const cefConc = parseFloat(el.cefStrength.value);
-      const cefRawDaily = w * 8;
-      const cefCapped = cefRawDaily > 400;
-      const cefDaily = Math.min(cefRawDaily, 400);
-      const cefPerDoseMg = cefDaily / state.cefDivisions;
-      const cefPerDoseMl = cefPerDoseMg / cefConc;
-      document.getElementById('cef-dose-label').textContent = state.cefDivisions === 1 ? 'Per Dose (OD)' : 'Per Dose (BD)';
-      document.getElementById('cef-mg').textContent = `${fmt(cefPerDoseMg)} mg`;
-      document.getElementById('cef-ml').textContent = `${fmt(cefPerDoseMl)} mL`;
-      document.getElementById('cef-formula').textContent =
-        `${fmt(w)} kg × 8 mg/kg ÷ ${state.cefDivisions} ÷ ${cefConc} mg/mL = ${fmt(cefPerDoseMl)} mL`;
-      document.getElementById('cef-daily').textContent = `Daily total: ${fmt(cefDaily)} mg/day • Max daily cap: 400 mg/day`;
-      document.getElementById('cef-cap').classList.toggle('hidden', !cefCapped);
-
-      // 4. Ondansetron (0.15 mg/kg/dose, max 8 mg)
-      const ondConc = parseFloat(el.ondStrength.value);
-      const ondRawMg = w * 0.15;
-      const ondCapped = ondRawMg > 8;
-      const ondMg = Math.min(ondRawMg, 8);
-      const ondMl = ondMg / ondConc;
-      document.getElementById('ond-mg').textContent = `${fmt(ondMg)} mg`;
-      document.getElementById('ond-ml').textContent = `${fmt(ondMl)} mL`;
-      document.getElementById('ond-formula').textContent = ondCapped
-        ? `Capped at 8 mg ÷ ${ondConc} mg/mL = ${fmt(ondMl)} mL`
-        : `${fmt(w)} kg × 0.15 mg/kg ÷ ${ondConc} mg/mL = ${fmt(ondMl)} mL`;
-      document.getElementById('ond-cap').classList.toggle('hidden', !ondCapped);
-
-      // 5. Cetirizine (age-banded)
-      const cetConc = parseFloat(el.cetStrength.value);
-      let cetLabel = 'Age 2–5 yr (OD)';
-      let cetMgText = '2.5 – 5 mg';
-      let cetMlText = `${fmt(2.5 / cetConc)} – ${fmt(5 / cetConc)} mL`;
-      let cetFormulaText = 'Standard age band: 2–5 yr → 2.5–5 mg OD';
-      let cetCapShow = false;
-
-      if (state.ageGroup === '6mo-2yr') {
-        cetLabel = 'Age 6 mo – 2 yr (OD)';
-        cetMgText = '2.5 mg';
-        cetMlText = `${fmt(2.5 / cetConc)} mL`;
-        cetFormulaText = `Standard age band: 6 mo–2 yr → 2.5 mg ÷ ${cetConc} mg/mL`;
-      } else if (state.ageGroup === '6-11yr') {
-        cetLabel = 'Age 6–11 yr (OD)';
-        cetMgText = '5 – 10 mg';
-        cetMlText = `${fmt(5 / cetConc)} – ${fmt(10 / cetConc)} mL`;
-        cetFormulaText = 'Standard age band: 6–11 yr → 5–10 mg OD';
-        cetCapShow = true;
-      } else if (state.ageGroup === '>=12yr') {
-        cetLabel = 'Age ≥ 12 yr (OD)';
-        cetMgText = '10 mg';
-        cetMlText = `${fmt(10 / cetConc)} mL`;
-        cetFormulaText = 'Adult max cap: 10 mg once daily';
-        cetCapShow = true;
-      }
-      document.getElementById('cet-age-label').textContent = cetLabel;
-      document.getElementById('cet-mg').textContent = cetMgText;
-      document.getElementById('cet-ml').textContent = cetMlText;
-      document.getElementById('cet-formula').textContent = cetFormulaText;
-      document.getElementById('cet-cap').classList.toggle('hidden', !cetCapShow);
-
-      // 6. Prednisolone (1–2 mg/kg/day OD, max 60 mg/day)
-      const predConc = parseFloat(el.predStrength.value);
-      const predRawMg = w * state.predDosePerKg;
-      const predCapped = predRawMg > 60;
-      const predMg = Math.min(predRawMg, 60);
-      const predMl = predMg / predConc;
-      document.getElementById('pred-mg').textContent = `${fmt(predMg)} mg`;
-      document.getElementById('pred-ml').textContent = `${fmt(predMl)} mL`;
-      document.getElementById('pred-formula').textContent = predCapped
-        ? `Capped at 60 mg ÷ ${predConc} mg/mL = ${fmt(predMl)} mL`
-        : `${fmt(w)} kg × ${state.predDosePerKg} mg/kg ÷ ${predConc} mg/mL = ${fmt(predMl)} mL`;
-      document.getElementById('pred-cap').classList.toggle('hidden', !predCapped);
-
-      // Update active button styles
-      setActiveToggle('.preset-btn', 'data-weight', w,
-        ['border-sky-500', 'bg-sky-600', 'text-white'],
-        ['border-slate-200', 'bg-slate-50', 'text-slate-700']);
-      setActiveToggle('.age-btn', 'data-age', state.ageGroup,
-        ['border-sky-500', 'bg-sky-600', 'text-white'],
-        ['border-slate-200', 'bg-slate-50', 'text-slate-700']);
-      setActiveToggle('.pcm-dose-btn', 'data-pcm-dose', state.pcmDosePerKg,
-        ['border-emerald-600', 'bg-emerald-600', 'text-white'],
-        ['border-slate-200', 'bg-slate-50', 'text-slate-700']);
-      setActiveToggle('.amox-mode-btn', 'data-amox-mode', state.amoxMode,
-        ['border-blue-600', 'bg-blue-600', 'text-white'],
-        ['border-slate-200', 'bg-slate-50', 'text-slate-700']);
-      setActiveToggle('.cef-div-btn', 'data-cef-div', state.cefDivisions,
-        ['border-blue-600', 'bg-blue-600', 'text-white'],
-        ['border-slate-200', 'bg-slate-50', 'text-slate-700']);
-      setActiveToggle('.pred-dose-btn', 'data-pred-dose', state.predDosePerKg,
-        ['border-rose-600', 'bg-rose-600', 'text-white'],
-        ['border-slate-200', 'bg-slate-50', 'text-slate-700']);
-    }
-
-    function updateWeight(val) {
-      let num = parseFloat(val);
-      if (isNaN(num)) num = 3;
-      num = Math.max(3, Math.min(50, num));
-      state.weight = num;
-      el.weightInput.value = num;
-      el.weightSlider.value = num;
-      calculateAll();
-    }
-
-    // Event Listeners
-    el.weightInput.addEventListener('input', e => updateWeight(e.target.value));
-    el.weightSlider.addEventListener('input', e => updateWeight(e.target.value));
-
-    document.querySelectorAll('.preset-btn').forEach(btn => {
-      btn.addEventListener('click', () => updateWeight(btn.getAttribute('data-weight')));
-    });
-
-    document.querySelectorAll('.age-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.ageGroup = btn.getAttribute('data-age');
-        calculateAll();
-      });
-    });
-
-    document.querySelectorAll('.pcm-dose-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.pcmDosePerKg = parseFloat(btn.getAttribute('data-pcm-dose'));
-        calculateAll();
-      });
-    });
-
-    document.querySelectorAll('.amox-mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.amoxMode = btn.getAttribute('data-amox-mode');
-        calculateAll();
-      });
-    });
-
-    document.querySelectorAll('.cef-div-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.cefDivisions = parseInt(btn.getAttribute('data-cef-div'), 10);
-        calculateAll();
-      });
-    });
-
-    document.querySelectorAll('.pred-dose-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.predDosePerKg = parseFloat(btn.getAttribute('data-pred-dose'));
-        calculateAll();
-      });
-    });
-
-    [el.pcmStrength, el.amoxStrength, el.cefStrength, el.ondStrength, el.cetStrength, el.predStrength].forEach(sel => {
-      sel.addEventListener('change', calculateAll);
-    });
-
-    document.getElementById('btn-reset').addEventListener('click', () => {
-      state.ageGroup = '2-5yr';
-      state.pcmDosePerKg = 15;
-      state.amoxMode = 'std';
-      state.cefDivisions = 1;
-      state.predDosePerKg = 1;
-      el.pcmStrength.value = '25';
-      el.amoxStrength.value = '50';
-      el.cefStrength.value = '10';
-      el.predStrength.value = '1';
-      updateWeight(12);
-      showToast('Reset to defaults (12 kg)');
-    });
-
-    document.getElementById('btn-copy').addEventListener('click', () => {
-      const summary = [
-        `Pediatric Oral Dose Summary (${fmt(state.weight)} kg, Age ${state.ageGroup})`,
-        `--------------------------------------------------`,
-        `Paracetamol (${state.pcmDosePerKg} mg/kg): ${document.getElementById('pcm-ml').textContent} (${document.getElementById('pcm-mg').textContent}) q4-6h PRN`,
-        `Amoxicillin (${state.amoxMode === 'high' ? '90' : '40'} mg/kg/day): ${document.getElementById('amox-ml').textContent} (${document.getElementById('amox-mg').textContent}) BD`,
-        `Cefixime (8 mg/kg/day): ${document.getElementById('cef-ml').textContent} (${document.getElementById('cef-mg').textContent}) ${state.cefDivisions === 1 ? 'OD' : 'BD'}`,
-        `Ondansetron (0.15 mg/kg): ${document.getElementById('ond-ml').textContent} (${document.getElementById('ond-mg').textContent}) single/q8h PRN`,
-        `Cetirizine (${state.ageGroup}): ${document.getElementById('cet-ml').textContent} (${document.getElementById('cet-mg').textContent}) OD`,
-        `Prednisolone (${state.predDosePerKg} mg/kg/day): ${document.getElementById('pred-ml').textContent} (${document.getElementById('pred-mg').textContent}) OD x 3-5 days`,
-        `Note: Verify bottle concentration & clinical status before prescribing.`
-      ].join('\n');
-
-      const textarea = document.createElement('textarea');
-      textarea.value = summary;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast('Dose summary copied!');
-      } catch (e) {
-        showToast('Could not copy summary');
-      }
-      document.body.removeChild(textarea);
-    });
-
-    // Initial render
-    calculateAll();
-  </script>
+renderPresets();
+renderDrugs();
+</script>
 </body>
 </html>
